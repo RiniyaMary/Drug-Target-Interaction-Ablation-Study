@@ -137,9 +137,7 @@ class Trainer(object):
                 print(f"🔄 Resuming training from epoch {start_epoch}")
 
         for epoch in range(start_epoch, self.epochs):
-            if self.early_stop:
-                print(f"🎯 Early stopping at epoch {self.current_epoch}")
-                break
+            
 
             self.current_epoch = epoch + 1
 
@@ -153,6 +151,7 @@ class Trainer(object):
             self.train_loss_epoch.append(train_loss)
 
             auroc, auprc, val_loss = self.test(mode="val")
+            print(f"Epoch {self.current_epoch} | AUROC: {auroc:.4f} | AUPRC: {auprc:.4f} | Val Loss: {val_loss:.4f}")
             self.val_table.add_row(
                 [f"epoch {self.current_epoch}",
                  f"{auroc:.4f}", f"{auprc:.4f}", f"{val_loss:.4f}"]
@@ -160,20 +159,21 @@ class Trainer(object):
             self.val_loss_epoch.append(val_loss)
             self.val_auroc_epoch.append(auroc)
 
-            improvement = self.best_val_loss - val_loss
-            if improvement > self.min_delta:
-                self.best_val_loss = val_loss
+            # inside training loop
+            if auroc > self.best_auroc:
                 self.best_auroc = auroc
                 self.best_epoch = self.current_epoch
                 self.best_model = copy.deepcopy(self.model)
-                self.epochs_no_improve = 0
-                print("✅ Validation improved")
+
+                best_model_path = os.path.join(self.checkpoint_dir, "best_model.pth")
+                torch.save(self.best_model.state_dict(), best_model_path)
+
+                print(f"⭐ Best model saved at epoch {self.current_epoch} (AUROC improved)")
             else:
                 self.epochs_no_improve += 1
                 print(f"⏳ No improvement: {self.epochs_no_improve}/{self.patience}")
 
-            if self.epochs_no_improve >= self.patience:
-                self.early_stop = True
+            
 
             if self.current_epoch % self.checkpoint_interval == 0:
                 self.save_checkpoint(self.current_epoch)
@@ -257,8 +257,10 @@ class Trainer(object):
         cm = confusion_matrix(y_true, y_bin)
 
         accuracy = (cm[0, 0] + cm[1, 1]) / cm.sum()
-        sensitivity = cm[0, 0] / (cm[0, 0] + cm[0, 1])
-        specificity = cm[1, 1] / (cm[1, 0] + cm[1, 1])
+        TN, FP, FN, TP = cm.ravel()
+
+        sensitivity = TP / (TP + FN)   # Recall
+        specificity = TN / (TN + FP)
         precision1 = precision_score(y_true, y_bin)
 
         # CSV visualization

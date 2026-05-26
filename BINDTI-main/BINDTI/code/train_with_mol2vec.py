@@ -81,5 +81,7 @@ def train_with_mol2vec():
     
     return model_path
 
+
+
 if __name__ == "__main__":
     train_with_mol2vec()

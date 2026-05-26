@@ -101,8 +101,8 @@ class BiIntention(nn.Module):
         self.protein_intention = nn.ModuleList([
             IntentionBlock(dim=embed_dim, device=device, num_heads=num_head) for _ in range(layer)])
         #self attention
-        self.attn_drug = SelfAttention(dim=embed_dim, num_heads=num_head)
-        self.attn_protein = SelfAttention(dim=embed_dim, num_heads=num_head)
+        self.attn_drug = SelfAttention(dim=embed_dim, num_heads=num_head, dropout=0.2)
+        self.attn_protein = SelfAttention(dim=embed_dim, num_heads=num_head, dropout=0.2)
 
     def forward(self, drug, protein):
         drug = self.attn_drug(drug)
